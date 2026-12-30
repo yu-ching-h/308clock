@@ -22,5 +22,6 @@ window.DEFAULT_ALARMS = [
   { time: '14:40', days: [2, 3, 4, 5], label: '', enabled: true },
   { time: '16:05', days: [1], label: '', enabled: true },
   { time: '16:25', days: [1], label: '', enabled: true },
-  { time: '17:00', days: [1, 2, 3, 4, 5], label: '', enabled: true }
+  { time: '17:00', days: [1, 2, 3, 4, 5], label: '', enabled: true }, 
+  { time: '20:50', days: [1, 2, 3, 4, 5], label: '', enabled: true }
 ];
