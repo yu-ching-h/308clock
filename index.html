@@ -36,7 +36,7 @@
       border-bottom: 1px solid #e5e5e5;
     }
 
-    /* 116 學測倒數：放大、紅字、加粗金框 */
+    /* 116 學測倒數：特大、紅字、加粗金框 */
     .countdown-box {
       border: 3px solid #d4af37;
       padding: 14px 16px;
@@ -58,12 +58,13 @@
     }
 
     .countdown-days {
-      font-size: clamp(2.6rem, 5.5vw, 3.6rem);
+      font-size: clamp(2.8rem, 6vw, 4rem);
       font-weight: 800;
       font-variant-numeric: tabular-nums;
       line-height: 1;
       margin: 0 4px;
     }
+
     .clock-header {
       text-align: center;
       padding-bottom: 16px;
@@ -545,7 +546,9 @@
     <section class="left-panel">
       <div class="countdown-box">
         <div class="countdown-text">
-          116 學測倒數 <span class="countdown-days" id="gsatDays">--</span> 天
+          <span>116 學測倒數</span>
+          <span class="countdown-days" id="gsatDays">--</span>
+          <span>天</span>
         </div>
       </div>
 
@@ -620,7 +623,7 @@
     </div>
   </div>
 
-  <!-- 引入外部鬧鐘設定檔 -->
+  <!-- 引入外部鬧鐘設定檔（對應你的 alarm.js） -->
   <script src="alarm.js"></script>
   <script>
     const STORAGE_KEY = 'taipei_alarms_v2';
@@ -628,7 +631,7 @@
     const GSAT_DATE = '2027-01-16'; // 116 學測日期（台北時間 00:00:00）
     const DAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
-    // 從外部 alarms.js 讀取預設鬧鐘，並自動補上唯一 id
+    // 從外部 alarm.js 讀取預設鬧鐘，並自動補上唯一 id
     function getFileAlarms() {
       const raw = Array.isArray(window.DEFAULT_ALARMS) ? window.DEFAULT_ALARMS : [];
       return raw.map((a, idx) => ({
@@ -708,7 +711,7 @@
       }
     };
 
-    // --- 狀態初始化（若 alarms.js 內容有變動，會自動同步更新） ---
+    // --- 狀態初始化（若 alarm.js 內容有變動，會自動同步更新） ---
     function loadAlarms() {
       const currentSource = JSON.stringify(DEFAULT_ALARMS);
       const savedSource = localStorage.getItem(SOURCE_KEY);
