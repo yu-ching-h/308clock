@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台北鬧鐘</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Inter 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* 全局字體與極簡黑白設定 */
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #111111;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 強制零圓角，呈現俐落感 */
+    input,
+    button,
+    .slider,
+    .slider::before,
+    .ring-card {
+      border-radius: 0 !important;
+    }
+
+    /* 時間輸入框極簡樣式 */
+    input[type="time"] {
+      appearance: none;
+      -webkit-appearance: none;
+      color-scheme: light;
+    }
+
+    /* 極簡黑白切換開關（Toggle Switch） */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #ffffff;
+      border: 1px solid #cccccc;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #999999;
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    input:checked + .slider {
+      background-color: #111111;
+      border-color: #111111;
+    }
+
+    input:checked + .slider::before {
+      background-color: #ffffff;
+      transform: translateX(18px);
+    }
+
+    /* 數字等寬避免跳動 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center px-5 py-12 sm:py-16">
+  <!-- 主容器：限制最大寬度，適應手機與電腦 -->
+  <main class="w-full max-w-[420px]">
+    <!-- 台北時區即時時鐘區塊 -->
+    <header class="text-center pb-9 border-b border-[#e5e5e5] mb-7">
+      <p class="text-[11px] tracking-[0.14em] text-[#777777] uppercase mb-3">
+        Asia / Taipei (UTC+8)
+      </p>
+      <h1 id="clockTime" class="text-[3.25rem] sm:text-[3.75rem] font-light tracking-[0.04em] leading-none tabular-nums text-[#111111]">
+        00:00:00
+      </h1>
+      <p id="clockDate" class="mt-3 text-sm text-[#666666]">
+        載入中...
+      </p>
+    </header>
+
+    <!-- 新增鬧鐘表單區塊 -->
+    <section class="flex flex-col gap-2.5 mb-8" aria-label="新增鬧鐘">
+      <div class="flex gap-2">
+        <input
+          type="time"
+          id="alarmTimeInput"
+          value="07:30"
+          aria-label="鬧鐘時間"
+          class="w-[128px] shrink-0 bg-white text-[#111111] border border-[#cccccc] px-3 py-2.5 text-[15px] outline-none focus:border-[#111111] tabular-nums"
+        />
+        <input
+          type="text"
+          id="alarmLabelInput"
+          placeholder="備註（選填）"
+          maxlength="20"
+          aria-label="鬧鐘備註"
+          class="flex-1 min-w-0 bg-white text-[#111111] border border-[#cccccc] px-3 py-2.5 text-[15px] outline-none focus:border-[#111111]"
+        />
+      </div>
+      <div class="flex gap-2">
+        <button
+          id="addAlarmBtn"
+          type="button"
+          class="flex-1 bg-[#111111] text-white border border-[#111111] px-4 py-2.5 text-sm font-medium hover:bg-[#333333] active:bg-[#000000] transition-colors cursor-pointer"
+        >
+          新增鬧鐘
+        </button>
+        <button
+          id="testSoundBtn"
+          type="button"
+          class="bg-white text-[#111111] border border-[#cccccc] px-4 py-2.5 text-sm font-normal hover:border-[#111111] active:bg-[#f5f5f5] transition-colors cursor-pointer"
+        >
+          測試聲音
+        </button>
+      </div>
+    </section>
+
+    <!-- 鬧鐘清單區塊 -->
+    <section aria-label="鬧鐘清單">
+      <div class="flex justify-between items-center text-xs text-[#777777] pb-2 border-b border-[#111111]">
+        <span>鬧鐘</span>
+        <span id="alarmCount" class="tabular-nums">0</span>
+      </div>
+      <div id="alarmList" class="divide-y divide-[#e5e5e5]">
+        <!-- 動態渲染鬧鐘項目 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- 全螢幕極簡響鈴提示遮罩 -->
+  <div
+    id="ringOverlay"
+    class="fixed inset-0 bg-white/95 hidden justify-center items-center z-50 px-5"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ringTime"
+  >
+    <div class="ring-card border border-[#111111] bg-white px-8 py-10 text-center w-full max-w-[320px]">
+      <p class="text-[11px] tracking-[0.14em] text-[#777777] uppercase mb-3">
+        Alarm
+      </p>
+      <div id="ringTime" class="text-[2.5rem] font-light tabular-nums leading-none text-[#111111] mb-2">
+        07:30
+      </div>
+      <div id="ringLabel" class="text-sm text-[#555555] mb-7">
+        時間到
+      </div>
+      <button
+        id="stopAlarmBtn"
+        type="button"
+        class="w-full bg-[#111111] text-white border border-[#111111] py-3 text-sm font-medium hover:bg-[#333333] active:bg-[#000000] transition-colors cursor-pointer"
+      >
+        停止
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- 狀態與常數 ---
+    const STORAGE_KEY = 'taipei_alarms';
+    let alarms = [];
+    let lastTriggeredKey = '';
+    let audioCtx = null;
+    let ringInterval = null;
+
+    // 嘗試從 localStorage 讀取既有鬧鐘設定
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      alarms = saved ? JSON.parse(saved) : [];
+      if (!Array.isArray(alarms)) alarms = [];
+    } catch (err) {
+      console.error('讀取鬧鐘設定失敗:', err);
+      alarms = [];
+    }
+
+    // --- DOM 元素參考 ---
+    const clockTimeEl = document.getElementById('clockTime');
+    const clockDateEl = document.getElementById('clockDate');
+    const alarmTimeInput = document.getElementById('alarmTimeInput');
+    const alarmLabelInput = document.getElementById('alarmLabelInput');
+    const addAlarmBtn = document.getElementById('addAlarmBtn');
+    const testSoundBtn = document.getElementById('testSoundBtn');
+    const alarmListEl = document.getElementById('alarmList');
+    const alarmCountEl = document.getElementById('alarmCount');
+    const ringOverlay = document.getElementById('ringOverlay');
+    const ringTimeEl = document.getElementById('ringTime');
+    const ringLabelEl = document.getElementById('ringLabel');
+    const stopAlarmBtn = document.getElementById('stopAlarmBtn');
+
+    // --- Web Audio API 音效合成模組（免外部音檔） ---
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (err) {
+        console.error('音訊初始化失敗:', err);
+      }
+    }
+
+    /**
+     * 播放清脆的雙聲逼逼音效
+     */
+    function playBeepPair() {
+      initAudio();
+      if (!audioCtx) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        [0, 0.18].forEach((offset) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now + offset); // A5 清脆高音
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.15);
+        });
+      } catch (err) {
+        console.error('播放音效失敗:', err);
+      }
+    }
+
+    /**
+     * 觸發全螢幕響鈴遮罩並開始循環響鈴
+     */
+    function startRinging(alarm) {
+      ringTimeEl.textContent = alarm.time;
+      ringLabelEl.textContent = alarm.label || '時間到';
+      ringOverlay.classList.remove('hidden');
+      ringOverlay.classList.add('flex');
+      playBeepPair();
+      if (ringInterval) clearInterval(ringInterval);
+      ringInterval = setInterval(playBeepPair, 900);
+    }
+
+    /**
+     * 停止響鈴並關閉遮罩
+     */
+    function stopRinging() {
+      if (ringInterval) {
+        clearInterval(ringInterval);
+        ringInterval = null;
+      }
+      ringOverlay.classList.remove('flex');
+      ringOverlay.classList.add('hidden');
+    }
+
+    // --- 台北時區（Asia/Taipei）時間處理 ---
+    function getTaipeiNow() {
+      const now = new Date();
+      const timeFormatter = new Intl.DateTimeFormat('zh-TW', {
+        timeZone: 'Asia/Taipei',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const dateFormatter = new Intl.DateTimeFormat('zh-TW', {
+        timeZone: 'Asia/Taipei',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        weekday: 'long'
+      });
+
+      const timeStr = timeFormatter.format(now);
+      const dateStr = dateFormatter.format(now);
+      return {
+        timeStr,
+        dateStr,
+        hhmm: timeStr.slice(0, 5),
+        sec: timeStr.slice(6, 8)
+      };
+    }
+
+    /**
+     * 每秒更新畫面並檢查是否有鬧鐘到達第 00 秒
+     */
+    function tick() {
+      const { timeStr, dateStr, hhmm, sec } = getTaipeiNow();
+      clockTimeEl.textContent = timeStr;
+      clockDateEl.textContent = dateStr;
+
+      const triggerKey = `${dateStr}-${hhmm}`;
+      if (sec === '00' && lastTriggeredKey !== triggerKey) {
+        const matched = alarms.find((a) => a.enabled && a.time === hhmm);
+        if (matched) {
+          lastTriggeredKey = triggerKey;
+          startRinging(matched);
+        }
+      }
+    }
+
+    // --- 鬧鐘清單持久化與畫面渲染 ---
+    function saveAlarms() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
+      } catch (err) {
+        console.error('儲存鬧鐘設定失敗:', err);
+      }
+    }
+
+    // 防止 XSS 的簡單文字跳脫函式
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderAlarms() {
+      alarmCountEl.textContent = String(alarms.length);
+      if (alarms.length === 0) {
+        alarmListEl.innerHTML = '<div class="text-center text-[#999999] py-8 text-[13px]">尚無鬧鐘</div>';
+        return;
+      }
+
+      const sorted = [...alarms].sort((a, b) => a.time.localeCompare(b.time));
+      alarmListEl.innerHTML = sorted
+        .map((alarm) => {
+          const disabledClass = alarm.enabled ? 'text-[#111111]' : 'text-[#aaaaaa]';
+          const labelClass = alarm.enabled ? 'text-[#777777]' : 'text-[#bbbbbb]';
+          const labelHtml = alarm.label
+            ? `<div class="text-xs ${labelClass} mt-0.5 truncate max-w-[180px]">${escapeHtml(alarm.label)}</div>`
+            : '';
+
+          return `
+            <div class="flex justify-between items-center py-3.5 ${disabledClass}">
+              <div class="min-w-0 pr-3">
+                <div class="text-2xl font-normal tabular-nums leading-tight">${escapeHtml(alarm.time)}</div>
+                ${labelHtml}
+              </div>
+              <div class="flex items-center gap-3.5 shrink-0">
+                <label class="switch" aria-label="切換 ${escapeHtml(alarm.time)} 鬧鐘開關">
+                  <input
+                    type="checkbox"
+                    data-action="toggle"
+                    data-id="${escapeHtml(alarm.id)}"
+                    ${alarm.enabled ? 'checked' : ''}
+                  />
+                  <span class="slider"></span>
+                </label>
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${escapeHtml(alarm.id)}"
+                  class="bg-transparent border-0 text-[#999999] hover:text-[#111111] px-1 py-1 text-xs transition-colors cursor-pointer"
+                >
+                  刪除
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // --- 事件綁定 ---
+    // 使用事件委派處理開關與刪除
+    alarmListEl.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target && target.dataset && target.dataset.action === 'toggle') {
+        initAudio();
+        const id = target.dataset.id;
+        alarms = alarms.map((a) => (a.id === id ? { ...a, enabled: !a.enabled } : a));
+        saveAlarms();
+        renderAlarms();
+      }
+    });
+
+    alarmListEl.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target && target.dataset && target.dataset.action === 'delete') {
+        initAudio();
+        const id = target.dataset.id;
+        alarms = alarms.filter((a) => a.id !== id);
+        saveAlarms();
+        renderAlarms();
+      }
+    });
+
+    addAlarmBtn.addEventListener('click', () => {
+      initAudio();
+      const time = alarmTimeInput.value;
+      if (!time) return;
+
+      alarms.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        time,
+        label: alarmLabelInput.value.trim(),
+        enabled: true
+      });
+      alarmLabelInput.value = '';
+      saveAlarms();
+      renderAlarms();
+    });
+
+    // 支援在備註欄位直接按 Enter 新增鬧鐘
+    alarmLabelInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addAlarmBtn.click();
+      }
+    });
+
+    testSoundBtn.addEventListener('click', () => {
+      playBeepPair();
+    });
+
+    stopAlarmBtn.addEventListener('click', () => {
+      stopRinging();
+    });
+
+    // 點擊頁面任何按鈕時解除瀏覽器音訊限制
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('button')) {
+        initAudio();
+      }
+    }, { passive: true });
+
+    // --- 啟動應用 ---
+    window.addEventListener('load', () => {
+      renderAlarms();
+      tick();
+      setInterval(tick, 1000);
+    });
+  </script>
+</body>
+</html>
