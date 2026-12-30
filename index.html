@@ -641,7 +641,7 @@
         ]
       },
       3: {
-        label: '週三（WED）行程',
+        label: '週三（WEN）行程',
         rows: [
           ['07:30 ~ 08:00', '07:30 自然'],
           ['08:10 ~ 09:00', '（至 09:20）'],
@@ -725,7 +725,7 @@
     const ringLabelEl = document.getElementById('ringLabel');
     const stopAlarmBtn = document.getElementById('stopAlarmBtn');
 
-    // --- Web Audio API 音效 ---
+    // --- Web Audio API 音效（已調大音量） ---
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -741,10 +741,10 @@
       [0, 0.18].forEach(offset => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now + offset);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1000, now + offset);
         gain.gain.setValueAtTime(0.001, now + offset);
-        gain.gain.exponentialRampToValueAtTime(0.25, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(1.0, now + offset + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
