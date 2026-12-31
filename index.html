@@ -5,13 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台北鬧鐘與停課課表</title>
   <style>
-    /* 全域重設與極簡黑白字體設定 */
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-    }  
+    }
 
     body {
       background-color: #ffffff;
@@ -29,7 +28,7 @@
       margin: 0 auto;
     }
 
-    /* 左欄：台北時間與鬧鐘 */
+    /* 左欄：時間與鬧鐘 */
     .left-panel {
       padding: 20px;
       display: flex;
@@ -37,7 +36,7 @@
       border-bottom: 1px solid #e5e5e5;
     }
 
-    /* 116 學測倒數：特大、紅字、加粗金框（置於右欄課表上方） */
+    /* 116 學測倒數：特大、紅字、加粗金框（已移至右欄課表上方） */
     .countdown-box {
       border: 3px solid #d4af37;
       padding: 14px 16px;
@@ -66,7 +65,6 @@
       margin: 0 4px;
     }
 
-    /* 台北即時時鐘 */
     .clock-header {
       text-align: center;
       padding-bottom: 16px;
@@ -416,7 +414,7 @@
       min-height: 0;
     }
 
-    /* 課表字體放大約 3px，時間欄寬度 136px 避免換行 */
+    /* 課表字體放大約 3px，時間欄加寬至 136px 避免換行 */
     .schedule-row {
       display: grid;
       grid-template-columns: 136px 1fr;
@@ -585,14 +583,14 @@
     </section>
 
     <!-- 右欄：116學測倒數與週一至週五停課課表 -->
-<section class="right-panel">
-  <div class="countdown-box">
-    <div class="countdown-text">
-      <span>116 學測倒數</span>
-      <span class="countdown-days" id="gsatDays">--</span>
-      <span>天</span>
-    </div>
-  </div>
+    <section class="right-panel">
+      <div class="countdown-box">
+        <div class="countdown-text">
+          <span>116 學測倒數</span>
+          <span class="countdown-days" id="gsatDays">--</span>
+          <span>天</span>
+        </div>
+      </div>
 
       <div class="schedule-top">
         <div class="schedule-title-group">
@@ -609,7 +607,7 @@
       </div>
 
       <div class="schedule-subbar">
-        <span id="scheduleDayLabel">週四（THU）行程</span>
+        <span id="scheduleDayLabel">週一（MON）行程</span>
         <span>時間｜當日內容</span>
       </div>
 
@@ -617,7 +615,7 @@
     </section>
   </div>
 
-  <!-- 響鈴全螢幕遮罩 -->
+  <!-- 響鈴畫面 -->
   <div class="ring-overlay" id="ringOverlay">
     <div class="ring-card">
       <div class="ring-title" id="ringTime">09:00</div>
@@ -626,37 +624,17 @@
     </div>
   </div>
 
-  <!-- 引入外部鬧鐘設定檔（若同目錄無 alarm.js 則自動使用內建 14 組預設鬧鐘） -->
+  <!-- 引入外部鬧鐘設定檔（對應你的 alarm.js） -->
   <script src="alarm.js"></script>
   <script>
     const STORAGE_KEY = 'taipei_alarms_v2';
     const SOURCE_KEY = 'taipei_alarms_source_v2';
-    const GSAT_DATE = '2027-01-22'; // 改算到 1/22（台北時間 00:00:00）
+    const GSAT_DATE = '2027-01-22'; // 116 學測倒數基準日（台北時間 00:00:00）
     const DAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
-    // 內建 14 組備援預設鬧鐘
-    const FALLBACK_ALARMS = [
-      { id: 'def-1',  time: '09:00', days: [5], label: '', enabled: true },
-      { id: 'def-2',  time: '09:10', days: [2, 4], label: '', enabled: true },
-      { id: 'def-3',  time: '09:20', days: [1, 3], label: '', enabled: true },
-      { id: 'def-4',  time: '09:30', days: [5], label: '', enabled: true },
-      { id: 'def-5',  time: '09:40', days: [2, 4], label: '', enabled: true },
-      { id: 'def-6',  time: '09:50', days: [1, 3], label: '', enabled: true },
-      { id: 'def-7',  time: '12:00', days: [1, 2, 3, 4, 5], label: '', enabled: true },
-      { id: 'def-8',  time: '13:00', days: [1, 2, 3, 4, 5], label: '', enabled: true },
-      { id: 'def-9',  time: '14:20', days: [1], label: '', enabled: true },
-      { id: 'def-10', time: '14:35', days: [1], label: '', enabled: true },
-      { id: 'def-11', time: '14:40', days: [2, 3, 4, 5], label: '', enabled: true },
-      { id: 'def-12', time: '16:05', days: [1], label: '', enabled: true },
-      { id: 'def-13', time: '16:25', days: [1], label: '', enabled: true },
-      { id: 'def-14', time: '17:00', days: [1, 2, 3, 4, 5], label: '', enabled: true }
-    ];
-
-    // 優先讀取外部 alarm.js 的 window.DEFAULT_ALARMS，否則使用內建備援
+    // 從外部 alarm.js 讀取預設鬧鐘，並自動補上唯一 id
     function getFileAlarms() {
-      const raw = Array.isArray(window.DEFAULT_ALARMS) && window.DEFAULT_ALARMS.length > 0
-        ? window.DEFAULT_ALARMS
-        : FALLBACK_ALARMS;
+      const raw = Array.isArray(window.DEFAULT_ALARMS) ? window.DEFAULT_ALARMS : [];
       return raw.map((a, idx) => ({
         id: a.id || `file-${idx + 1}`,
         time: a.time,
@@ -668,16 +646,16 @@
 
     const DEFAULT_ALARMS = getFileAlarms();
 
-    // 週一至週五停課課表資料
+    // 停課課表資料（依圖片實際時段合併連續相同項目）
     const SCHEDULE_DATA = {
       1: {
         label: '週一（MON）行程',
         rows: [
-          ['07:30 ~ 09:20', '07:30 自然'],
+          ['07:30 ~ 09:20', '自然'],
           ['09:20 ~ 09:50', '30mins 休息改卷'],
           ['09:50 ~ 12:00', '自習'],
           ['12:00 ~ 13:00', '午餐午休'],
-          ['13:00 ~ 14:20', '13:00 國寫'],
+          ['13:00 ~ 14:20', '國寫'],
           ['14:20 ~ 14:35', '15mins 休息'],
           ['14:35 ~ 15:55', '國綜'],
           ['15:55 ~ 16:15', '20mins 休息改卷'],
@@ -687,11 +665,12 @@
       2: {
         label: '週二（TUE）行程',
         rows: [
-          ['07:30 ~ 09:10', '07:30 數學'],
-          ['09:10 ~ 09:40', '30mins 休息改卷'],
-          ['10:10 ~ 12:00', '自習'],
+          ['07:30 ~ 09:10', '數學'],
+          ['09:10 ~ 10:10', '體育'],
+          ['10:10 ~ 10:20', '10mins 改卷'],
+          ['10:20 ~ 12:00', '自習'],
           ['12:00 ~ 13:00', '午餐午休'],
-          ['13:00 ~ 14:40', '13:00 英文'],
+          ['13:00 ~ 14:40', '英文'],
           ['14:40 ~ 15:10', '30mins 打掃改卷'],
           ['15:10 ~ 17:00', '自習']
         ]
@@ -699,11 +678,11 @@
       3: {
         label: '週三（WED）行程',
         rows: [
-          ['07:30 ~ 09:20', '07:30 自然'],
+          ['07:30 ~ 09:20', '自然'],
           ['09:20 ~ 09:50', '30mins 休息改卷'],
           ['09:50 ~ 12:00', '自習'],
           ['12:00 ~ 13:00', '午餐午休'],
-          ['13:00 ~ 14:40', '13:00 英文'],
+          ['13:00 ~ 14:40', '英文'],
           ['14:40 ~ 15:10', '30mins 打掃改卷'],
           ['15:10 ~ 17:00', '自習']
         ]
@@ -711,11 +690,12 @@
       4: {
         label: '週四（THU）行程',
         rows: [
-          ['07:30 ~ 09:10', '07:30 數學'],
-          ['09:10 ~ 09:40', '30mins 休息改卷'],
-          ['10:10 ~ 12:00', '自習'],
+          ['07:30 ~ 09:10', '數學'],
+          ['09:10 ~ 10:10', '體育'],
+          ['10:10 ~ 10:20', '10mins 改卷'],
+          ['10:20 ~ 12:00', '自習'],
           ['12:00 ~ 13:00', '午餐午休'],
-          ['13:00 ~ 14:40', '13:00 英文'],
+          ['13:00 ~ 14:40', '英文'],
           ['14:40 ~ 15:10', '30mins 打掃改卷'],
           ['15:10 ~ 17:00', '自習']
         ]
@@ -723,33 +703,33 @@
       5: {
         label: '週五（FRI）行程',
         rows: [
-          ['07:30 ~ 09:00', '07:30 國綜'],
-          ['09:10 ~ 09:40', '30mins 休息改卷'],
-          ['09:40 ~ 12:00', '自習'],
+          ['07:30 ~ 08:50', '國綜'],
+          ['08:50 ~ 09:20', '30mins 休息改卷'],
+          ['09:20 ~ 12:00', '自習'],
           ['12:00 ~ 13:00', '午餐午休'],
-          ['13:00 ~ 14:40', '13:00 英文'],
+          ['13:00 ~ 14:40', '英文'],
           ['14:40 ~ 15:10', '30mins 打掃改卷'],
           ['15:10 ~ 17:00', '自習']
         ]
       }
     };
 
-    // 狀態初始化（若 alarm.js 內容有變動，會自動同步更新）
+    // --- 狀態初始化（若 alarm.js 內容有變動，會自動同步更新） ---
     function loadAlarms() {
       const currentSource = JSON.stringify(DEFAULT_ALARMS);
-      try {
-        const savedSource = localStorage.getItem(SOURCE_KEY);
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved && savedSource === currentSource) {
+      const savedSource = localStorage.getItem(SOURCE_KEY);
+      const saved = localStorage.getItem(STORAGE_KEY);
+
+      if (saved && savedSource === currentSource) {
+        try {
           return JSON.parse(saved);
-        }
-        localStorage.setItem(SOURCE_KEY, currentSource);
-        const fresh = DEFAULT_ALARMS.map(a => ({ ...a, days: [...a.days] }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-        return fresh;
-      } catch (e) {
-        return DEFAULT_ALARMS.map(a => ({ ...a, days: [...a.days] }));
+        } catch (e) {}
       }
+
+      localStorage.setItem(SOURCE_KEY, currentSource);
+      const fresh = DEFAULT_ALARMS.map(a => ({ ...a, days: [...a.days] }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      return fresh;
     }
 
     let alarms = loadAlarms();
@@ -757,8 +737,9 @@
     let lastTriggeredKey = '';
     let audioCtx = null;
     let ringInterval = null;
+    let autoStopTimer = null; // 15 秒後自動停止計時器
 
-    // DOM 元素參照
+    // --- DOM 元素 ---
     const gsatDaysEl = document.getElementById('gsatDays');
     const clockTimeEl = document.getElementById('clockTime');
     const clockDateEl = document.getElementById('clockDate');
@@ -780,47 +761,42 @@
     const ringLabelEl = document.getElementById('ringLabel');
     const stopAlarmBtn = document.getElementById('stopAlarmBtn');
 
-    // Web Audio API 柔和雙音叮咚音效（E5 -> C5 正弦波，不刺耳）
+    // --- Web Audio API 柔和音效（正弦波雙音叮咚，不刺耳） ---
     function initAudio() {
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume();
-        }
-      } catch (e) {}
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
     }
 
-    // 任一點擊頁面即自動解鎖 AudioContext
+    // 任一點擊頁面即預先解鎖音效權限
     document.addEventListener('pointerdown', initAudio, { once: true });
 
     function playSoftChime() {
       initAudio();
-      if (!audioCtx) return;
-      try {
-        const now = audioCtx.currentTime;
-        const notes = [
-          { freq: 659.25, start: 0, dur: 0.45 },   // E5
-          { freq: 523.25, start: 0.25, dur: 0.65 } // C5
-        ];
+      const now = audioCtx.currentTime;
+      const notes = [
+        { freq: 659.25, start: 0, dur: 0.45 },
+        { freq: 523.25, start: 0.25, dur: 0.65 }
+      ];
 
-        notes.forEach(note => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(note.freq, now + note.start);
+      notes.forEach(note => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note.freq, now + note.start);
 
-          gain.gain.setValueAtTime(0.0001, now + note.start);
-          gain.gain.linearRampToValueAtTime(0.35, now + note.start + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.dur);
+        gain.gain.setValueAtTime(0.0001, now + note.start);
+        gain.gain.linearRampToValueAtTime(0.35, now + note.start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.dur);
 
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + note.start);
-          osc.stop(now + note.start + note.dur + 0.02);
-        });
-      } catch (e) {}
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + note.start);
+        osc.stop(now + note.start + note.dur + 0.02);
+      });
     }
 
     function startRinging(alarm) {
@@ -829,16 +805,20 @@
       ringOverlay.classList.add('active');
       playSoftChime();
       clearInterval(ringInterval);
+      clearTimeout(autoStopTimer);
       ringInterval = setInterval(playSoftChime, 1600);
+      autoStopTimer = setTimeout(stopRinging, 15000);
     }
 
     function stopRinging() {
       clearInterval(ringInterval);
       ringInterval = null;
+      clearTimeout(autoStopTimer);
+      autoStopTimer = null;
       ringOverlay.classList.remove('active');
     }
 
-    // 計算台北時間與 116 學測倒數天數
+    // --- 台北時間與學測倒數 ---
     function updateGsatCountdown(isoDateStr) {
       const todayMs = new Date(`${isoDateStr}T00:00:00+08:00`).getTime();
       const targetMs = new Date(`${GSAT_DATE}T00:00:00+08:00`).getTime();
@@ -896,9 +876,7 @@
     }
 
     function saveAlarms() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
-      } catch (e) {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
     }
 
     function renderAlarms() {
@@ -944,7 +922,7 @@
       renderAlarms();
     };
 
-    // 切換並渲染週一至週五停課課表
+    // --- 課表切換 ---
     function renderSchedule(day) {
       const targetDay = (day >= 1 && day <= 5) ? day : 1;
       const data = SCHEDULE_DATA[targetDay];
@@ -962,7 +940,7 @@
       `).join('');
     }
 
-    // 每秒更新時鐘、學測倒數與鬧鐘檢查
+    // --- 每秒更新 ---
     function tick() {
       const { timeStr, dateStr, isoDateStr, hhmm, sec, dayIndex } = getTaipeiNow();
       clockTimeEl.textContent = timeStr;
@@ -980,7 +958,7 @@
       }
     }
 
-    // 事件綁定
+    // --- 事件綁定 ---
     document.querySelectorAll('#daySelector .day-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         btn.classList.toggle('active');
@@ -1035,7 +1013,7 @@
     testSoundBtn.addEventListener('click', playSoftChime);
     stopAlarmBtn.addEventListener('click', stopRinging);
 
-    // 初始化啟動
+    // 啟動
     const initial = getTaipeiNow();
     renderSchedule(initial.dayIndex);
     renderAlarms();
