@@ -36,7 +36,7 @@
       border-bottom: 1px solid #e5e5e5;
     }
 
-    /* 116 學測倒數：特大、紅字、加粗金框（已移至右欄課表上方） */
+    /* 116 學測倒數：金框、淡黃底、粗體紅字 */
     .countdown-box {
       border: 3px solid #d4af37;
       padding: 14px 16px;
@@ -159,6 +159,7 @@
     .btn-row {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     button {
@@ -170,7 +171,7 @@
     }
 
     .btn-primary {
-      flex: 1;
+      flex: 1 1 120px;
       background: #111111;
       color: #ffffff;
       border: 1px solid #111111;
@@ -184,10 +185,17 @@
       background: #ffffff;
       color: #111111;
       border: 1px solid #cccccc;
+      white-space: nowrap;
     }
 
     .btn-secondary:hover {
       border-color: #111111;
+    }
+
+    .status-toast {
+      font-size: 0.78rem;
+      color: #444444;
+      min-height: 1.1em;
     }
 
     /* 鬧鐘清單與分頁 */
@@ -285,7 +293,7 @@
       color: #111111;
     }
 
-    /* 極簡黑白開關 */
+    /* 極簡黑白滑動開關 */
     .switch {
       position: relative;
       display: inline-block;
@@ -400,6 +408,7 @@
     .schedule-subbar {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.78rem;
       color: #666666;
       padding-bottom: 6px;
@@ -414,20 +423,39 @@
       min-height: 0;
     }
 
-    /* 課表字體放大約 3px，時間欄加寬至 136px 避免換行 */
     .schedule-row {
       display: grid;
       grid-template-columns: 136px 1fr;
       align-items: center;
       gap: 12px;
-      padding: 9px 0;
+      padding: 9px 10px;
       border-bottom: 1px solid #e5e5e5;
+      border-left: 4px solid transparent;
       font-size: 1.09rem;
       line-height: 1.25;
+      transition: background-color 0.15s, border-color 0.15s;
     }
 
     .schedule-row:last-child {
       border-bottom: none;
+    }
+
+    /* 目前時段：只做比較亮的底色與左側黑線加粗高亮，不顯示剩餘分鐘 */
+    .schedule-row.is-current {
+      background-color: #fff8e1;
+      border-left-color: #111111;
+      font-weight: 600;
+    }
+
+    .schedule-row.is-current .schedule-time,
+    .schedule-row.is-current .schedule-content {
+      color: #111111;
+    }
+
+    /* 已過去的時段：文字淡灰色 */
+    .schedule-row.is-past .schedule-time,
+    .schedule-row.is-past .schedule-content {
+      color: #aaaaaa;
     }
 
     .schedule-time {
@@ -441,7 +469,7 @@
       white-space: pre-line;
     }
 
-    /* 平板橫向與大螢幕：單頁雙欄鎖定 100dvh */
+    /* 平板橫向與電腦版：雙欄鎖定單一畫面高度 100dvh */
     @media (min-width: 768px) {
       .app-layout {
         flex-direction: row;
@@ -484,7 +512,7 @@
       .schedule-row {
         flex: 1;
         min-height: 0;
-        padding: clamp(3px, 0.7vh, 10px) 0;
+        padding: clamp(3px, 0.7vh, 10px) 10px;
         font-size: clamp(15px, 2.2vh, 18px);
         line-height: 1.2;
       }
@@ -566,17 +594,19 @@
           <button type="button" class="day-btn" data-day="0">日</button>
         </div>
         <div class="btn-row">
-          <button class="btn-primary" id="addAlarmBtn">新增鬧鐘</button>
-          <button class="btn-secondary" id="testSoundBtn">測試聲音</button>
+          <button type="button" class="btn-primary" id="addAlarmBtn">新增鬧鐘</button>
+          <button type="button" class="btn-secondary" id="generateFromScheduleBtn">依課表生鬧鐘</button>
+          <button type="button" class="btn-secondary" id="testSoundBtn">測試聲音</button>
         </div>
+        <div class="status-toast" id="statusToast"></div>
       </div>
 
       <div class="alarm-toolbar">
         <div class="filter-tabs">
-          <button class="tab-btn active" id="tabAll">全部 (<span id="countAll">0</span>)</button>
-          <button class="tab-btn" id="tabToday">今天 (<span id="countToday">0</span>)</button>
+          <button type="button" class="tab-btn active" id="tabAll">全部 (<span id="countAll">0</span>)</button>
+          <button type="button" class="tab-btn" id="tabToday">今天 (<span id="countToday">0</span>)</button>
         </div>
-        <button class="btn-reset" id="resetDefaultBtn">重設預設鬧鐘</button>
+        <button type="button" class="btn-reset" id="resetDefaultBtn">重設為整週課表</button>
       </div>
 
       <div class="alarm-list" id="alarmList"></div>
@@ -615,38 +645,21 @@
     </section>
   </div>
 
-  <!-- 響鈴畫面 -->
+  <!-- 響鈴全螢幕遮罩 -->
   <div class="ring-overlay" id="ringOverlay">
     <div class="ring-card">
       <div class="ring-title" id="ringTime">09:00</div>
       <div class="ring-subtitle" id="ringLabel">鬧鐘時間到</div>
-      <button class="btn-stop" id="stopAlarmBtn">停止</button>
+      <button type="button" class="btn-stop" id="stopAlarmBtn">停止</button>
     </div>
   </div>
 
-  <!-- 引入外部鬧鐘設定檔（對應你的 alarm.js） -->
-  <script src="alarm.js"></script>
   <script>
-    const STORAGE_KEY = 'taipei_alarms_v2';
-    const SOURCE_KEY = 'taipei_alarms_source_v2';
+    const STORAGE_KEY = 'taipei_alarms_schedule_v1';
     const GSAT_DATE = '2027-01-22'; // 116 學測倒數基準日（台北時間 00:00:00）
     const DAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
-    // 從外部 alarm.js 讀取預設鬧鐘，並自動補上唯一 id
-    function getFileAlarms() {
-      const raw = Array.isArray(window.DEFAULT_ALARMS) ? window.DEFAULT_ALARMS : [];
-      return raw.map((a, idx) => ({
-        id: a.id || `file-${idx + 1}`,
-        time: a.time,
-        days: Array.isArray(a.days) ? [...a.days] : [],
-        label: a.label || '',
-        enabled: a.enabled !== false
-      }));
-    }
-
-    const DEFAULT_ALARMS = getFileAlarms();
-
-    // 停課課表資料（依圖片實際時段合併連續相同項目）
+    // === 停課課表（唯一資料來源，鬧鐘也直接由此產生） ===
     const SCHEDULE_DATA = {
       1: {
         label: '週一（MON）行程',
@@ -714,30 +727,59 @@
       }
     };
 
-    // --- 狀態初始化（若 alarm.js 內容有變動，會自動同步更新） ---
-    function loadAlarms() {
-      const currentSource = JSON.stringify(DEFAULT_ALARMS);
-      const savedSource = localStorage.getItem(SOURCE_KEY);
-      const saved = localStorage.getItem(STORAGE_KEY);
+    // 解析時段字串（例如 "07:30 ~ 09:20"）為分鐘數與開始時間字串
+    function parseRangeToMinutes(rangeStr) {
+      const match = rangeStr.match(/(\d{2}):(\d{2})\s*~\s*(\d{2}):(\d{2})/);
+      if (!match) return null;
+      const start = Number(match[1]) * 60 + Number(match[2]);
+      const end = Number(match[3]) * 60 + Number(match[4]);
+      return { start, end, startHHMM: `${match[1]}:${match[2]}` };
+    }
 
-      if (saved && savedSource === currentSource) {
+    // 依課表產生整週（週一～週五）鬧鐘，備註直接寫該節課的內容
+    function buildWeekScheduleAlarms() {
+      const list = [];
+      [1, 2, 3, 4, 5].forEach(day => {
+        const data = SCHEDULE_DATA[day];
+        if (!data) return;
+        data.rows.forEach(([range, content], idx) => {
+          const parsed = parseRangeToMinutes(range);
+          if (!parsed) return;
+          list.push({
+            id: `sched-${day}-${parsed.startHHMM.replace(':', '')}-${idx}`,
+            time: parsed.startHHMM,
+            days: [day],
+            label: content.replace(/\s+/g, ' ').trim(),
+            enabled: true
+          });
+        });
+      });
+      return list;
+    }
+
+    // 載入鬧鐘：若 localStorage 無紀錄則自動建立整週課表鬧鐘
+    function loadAlarms() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
         try {
           return JSON.parse(saved);
-        } catch (e) {}
+        } catch (e) {
+          console.warn('無法解析已儲存的鬧鐘資料，將重新建立預設課表鬧鐘。', e);
+        }
       }
-
-      localStorage.setItem(SOURCE_KEY, currentSource);
-      const fresh = DEFAULT_ALARMS.map(a => ({ ...a, days: [...a.days] }));
+      const fresh = buildWeekScheduleAlarms();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
 
     let alarms = loadAlarms();
     let currentFilter = 'all'; // 'all' | 'today'
+    let activeScheduleDay = 1;
     let lastTriggeredKey = '';
     let audioCtx = null;
     let ringInterval = null;
-    let autoStopTimer = null; // 15 秒後自動停止計時器
+    let autoStopTimer = null;
+    let toastTimer = null;
 
     // --- DOM 元素 ---
     const gsatDaysEl = document.getElementById('gsatDays');
@@ -746,7 +788,9 @@
     const alarmTimeInput = document.getElementById('alarmTimeInput');
     const alarmLabelInput = document.getElementById('alarmLabelInput');
     const addAlarmBtn = document.getElementById('addAlarmBtn');
+    const generateFromScheduleBtn = document.getElementById('generateFromScheduleBtn');
     const testSoundBtn = document.getElementById('testSoundBtn');
+    const statusToastEl = document.getElementById('statusToast');
     const resetDefaultBtn = document.getElementById('resetDefaultBtn');
     const tabAll = document.getElementById('tabAll');
     const tabToday = document.getElementById('tabToday');
@@ -761,7 +805,16 @@
     const ringLabelEl = document.getElementById('ringLabel');
     const stopAlarmBtn = document.getElementById('stopAlarmBtn');
 
-    // --- Web Audio API 柔和音效（正弦波雙音叮咚，不刺耳） ---
+    // 顯示狀態提示文字（Toast）
+    function showToast(msg) {
+      statusToastEl.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        statusToastEl.textContent = '';
+      }, 3200);
+    }
+
+    // --- Web Audio API 柔和正弦波雙音叮咚音效 ---
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -856,12 +909,15 @@
 
       const timeStr = timeFormatter.format(now);
       const dateStr = dateFormatter.format(now);
+      const [hh, mm, ss] = timeStr.split(':').map(Number);
+
       return {
         timeStr,
         dateStr,
         isoDateStr,
         hhmm: timeStr.slice(0, 5),
         sec: timeStr.slice(6, 8),
+        minutesOfDay: hh * 60 + mm + ss / 60,
         dayIndex: dayMap[weekdayEn] ?? now.getDay()
       };
     }
@@ -903,7 +959,7 @@
               <input type="checkbox" ${alarm.enabled ? 'checked' : ''} onchange="toggleAlarm('${alarm.id}')" />
               <span class="slider"></span>
             </label>
-            <button class="btn-delete" onclick="deleteAlarm('${alarm.id}')">刪除</button>
+            <button type="button" class="btn-delete" onclick="deleteAlarm('${alarm.id}')">刪除</button>
           </div>
         </div>
       `).join('');
@@ -922,9 +978,51 @@
       renderAlarms();
     };
 
-    // --- 課表切換 ---
-    function renderSchedule(day) {
+    // 補生目前檢視那天的課表鬧鐘，並自動略過同時間同星期的重複鬧鐘
+    function generateAlarmsFromSchedule(day) {
+      const data = SCHEDULE_DATA[day];
+      if (!data) return;
+
+      let addedCount = 0;
+      let skippedCount = 0;
+
+      data.rows.forEach(([range, content]) => {
+        const parsed = parseRangeToMinutes(range);
+        if (!parsed) return;
+
+        const time = parsed.startHHMM;
+        const label = content.replace(/\s+/g, ' ').trim();
+
+        const exists = alarms.some(
+          a => a.time === time && Array.isArray(a.days) && a.days.length === 1 && a.days[0] === day
+        );
+
+        if (exists) {
+          skippedCount++;
+          return;
+        }
+
+        alarms.push({
+          id: `sched-${day}-${time.replace(':', '')}-${Date.now()}-${addedCount}`,
+          time,
+          days: [day],
+          label,
+          enabled: true
+        });
+        addedCount++;
+      });
+
+      if (addedCount > 0) {
+        saveAlarms();
+        renderAlarms();
+      }
+      showToast(`已依週${DAY_NAMES[day]}課表新增 ${addedCount} 組鬧鐘${skippedCount ? `（略過 ${skippedCount} 組重複）` : ''}`);
+    }
+
+    // 渲染課表並高亮目前時段
+    function renderSchedule(day, nowInfo = getTaipeiNow()) {
       const targetDay = (day >= 1 && day <= 5) ? day : 1;
+      activeScheduleDay = targetDay;
       const data = SCHEDULE_DATA[targetDay];
       scheduleDayLabel.textContent = data.label;
 
@@ -932,27 +1030,41 @@
         btn.classList.toggle('active', Number(btn.dataset.sday) === targetDay);
       });
 
-      scheduleTable.innerHTML = data.rows.map(([time, content]) => `
-        <div class="schedule-row">
-          <div class="schedule-time">${time}</div>
-          <div class="schedule-content">${content}</div>
-        </div>
-      `).join('');
+      const isToday = nowInfo.dayIndex === targetDay;
+
+      scheduleTable.innerHTML = data.rows.map(([time, content]) => {
+        const range = parseRangeToMinutes(time);
+        let stateClass = '';
+        if (isToday && range) {
+          if (nowInfo.minutesOfDay >= range.start && nowInfo.minutesOfDay < range.end) {
+            stateClass = 'is-current';
+          } else if (nowInfo.minutesOfDay >= range.end) {
+            stateClass = 'is-past';
+          }
+        }
+        return `
+          <div class="schedule-row ${stateClass}">
+            <div class="schedule-time">${time}</div>
+            <div class="schedule-content">${content}</div>
+          </div>
+        `;
+      }).join('');
     }
 
-    // --- 每秒更新 ---
+    // 每秒更新時鐘、倒數、課表高亮並檢查鬧鐘觸發
     function tick() {
-      const { timeStr, dateStr, isoDateStr, hhmm, sec, dayIndex } = getTaipeiNow();
-      clockTimeEl.textContent = timeStr;
-      clockDateEl.textContent = dateStr;
-      updateGsatCountdown(isoDateStr);
+      const nowInfo = getTaipeiNow();
+      clockTimeEl.textContent = nowInfo.timeStr;
+      clockDateEl.textContent = nowInfo.dateStr;
+      updateGsatCountdown(nowInfo.isoDateStr);
+      renderSchedule(activeScheduleDay, nowInfo);
 
-      if (sec === '00' && lastTriggeredKey !== `${isoDateStr}-${hhmm}`) {
+      if (nowInfo.sec === '00' && lastTriggeredKey !== `${nowInfo.isoDateStr}-${nowInfo.hhmm}`) {
         const matched = alarms.find(
-          a => a.enabled && a.time === hhmm && (a.days.length === 0 || a.days.includes(dayIndex))
+          a => a.enabled && a.time === nowInfo.hhmm && (a.days.length === 0 || a.days.includes(nowInfo.dayIndex))
         );
         if (matched) {
-          lastTriggeredKey = `${isoDateStr}-${hhmm}`;
+          lastTriggeredKey = `${nowInfo.isoDateStr}-${nowInfo.hhmm}`;
           startRinging(matched);
         }
       }
@@ -982,6 +1094,12 @@
       alarmLabelInput.value = '';
       saveAlarms();
       renderAlarms();
+      showToast(`已新增 ${time} 鬧鐘`);
+    });
+
+    generateFromScheduleBtn.addEventListener('click', () => {
+      initAudio();
+      generateAlarmsFromSchedule(activeScheduleDay);
     });
 
     tabAll.addEventListener('click', () => {
@@ -999,9 +1117,10 @@
     });
 
     resetDefaultBtn.addEventListener('click', () => {
-      alarms = DEFAULT_ALARMS.map(a => ({ ...a, days: [...a.days] }));
+      alarms = buildWeekScheduleAlarms();
       saveAlarms();
       renderAlarms();
+      showToast('已重設為整週課表鬧鐘');
     });
 
     scheduleTabs.addEventListener('click', (e) => {
@@ -1013,9 +1132,10 @@
     testSoundBtn.addEventListener('click', playSoftChime);
     stopAlarmBtn.addEventListener('click', stopRinging);
 
-    // 啟動
+    // 啟動初始化
     const initial = getTaipeiNow();
-    renderSchedule(initial.dayIndex);
+    activeScheduleDay = (initial.dayIndex >= 1 && initial.dayIndex <= 5) ? initial.dayIndex : 1;
+    renderSchedule(activeScheduleDay, initial);
     renderAlarms();
     tick();
     setInterval(tick, 1000);
